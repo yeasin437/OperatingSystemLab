@@ -1,0 +1,90 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <dirent.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#define MAX_TYPES 100
+#define MAX_LEN 50
+
+int isExcluded(char *ext, char exclude[][MAX_LEN], int count)
+{
+    for(int i=0;i<count;i++)
+    {
+        if(strcmp(ext, exclude[i])==0)
+            return 1;
+    }
+    return 0;
+}
+
+int main(int argc,char *argv[])
+{
+    DIR *dir;
+    struct dirent *entry;
+    struct stat st;
+
+    char exclude[MAX_TYPES][MAX_LEN];
+    int excludeCount=0;
+
+    if(argc!=3)
+    {
+        printf("Usage: %s directory excludeFile\n",argv[0]);
+        return 1;
+    }
+
+    FILE *fp=fopen(argv[2],"r");
+    if(fp==NULL)
+    {
+        perror("exclude file");
+        return 1;
+    }
+
+    while(fscanf(fp,"%s",exclude[excludeCount])!=EOF)
+        excludeCount++;
+
+    fclose(fp);
+
+    dir=opendir(argv[1]);
+    if(dir==NULL)
+    {
+        perror("opendir");
+        return 1;
+    }
+
+    while((entry=readdir(dir))!=NULL)
+    {
+        char *dot;
+        char ext[MAX_LEN];
+
+        if(strcmp(entry->d_name,".")==0 || strcmp(entry->d_name,"..")==0)
+            continue;
+
+        dot=strrchr(entry->d_name,'.');
+
+        if(dot==NULL)
+            continue;
+
+        strcpy(ext,dot+1);
+
+        if(isExcluded(ext,exclude,excludeCount))
+            continue;
+
+        char newDir[256];
+        sprintf(newDir,"%s/%s",argv[1],ext);
+
+        mkdir(newDir,0755);
+
+        char oldPath[256];
+        char newPath[256];
+
+        sprintf(oldPath,"%s/%s",argv[1],entry->d_name);
+        sprintf(newPath,"%s/%s",newDir,entry->d_name);
+
+        if(rename(oldPath,newPath)!=0)
+            perror("rename");
+    }
+
+    closedir(dir);
+    return 0;
+}
