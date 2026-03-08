@@ -1,68 +1,51 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/types.h>
-#include <dirent.h>
+#include <sys/dir.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
-int search(char *file,char *dir)
-{
-    DIR *dirptr=opendir(dir);
-
-    if(dirptr==NULL)
-    {
-        perror("opendir");
-        return -1;
-    }
-
-    struct dirent *entry=readdir(dirptr);
-
-    while(entry!=NULL)
-    {
-        if(strlen(entry->d_name)==strlen(file) && strcmp(entry->d_name,file)==0)
-        {
-            closedir(dirptr);
-            return 0;
-        }
-
-        entry=readdir(dirptr);
-    }
-
-    closedir(dirptr);
-    return 1;
+int search (char* file, char* dir){
+DIR *dirptr=opendir(dir);
+struct dirent *entry = readdir(dirptr);
+while (entry != NULL) {
+if ( strlen(entry->d_name) == strlen(file) && (strcmp(entry->d_name, file) == 0))
+return 0; /* return success */
+entry = readdir(dirptr);
+}
+return 1; /* return failure */
 }
 
-int main(int argc,char *argv[])
+int main(int argc, char *argv[])
 {
     struct stat st;
 
-    if(argc!=3)
+    if(argc != 3)
     {
-        printf("Usage: %s file directory\n",argv[0]);
+        printf("Usage: %s file directory\n", argv[0]);
         return 1;
     }
 
-    int result=search(argv[1],argv[2]);
+    int result = search(argv[1], argv[2]);
 
-    if(result==0)
+    if(result == 0)
     {
-        printf("File found in directory\n");
+        printf("File found\n");
 
         char path[256];
         sprintf(path,"%s/%s",argv[2],argv[1]);
 
-        if(stat(path,&st)==0)
-        {
-            printf("File size: %ld bytes\n",st.st_size);
-        }
-        else
+        if(stat(path,&st) == -1)
         {
             perror("stat");
+            return 1;
         }
+
+        printf("File size: %ld bytes\n", st.st_size);
     }
-    else if(result==1)
+    else
     {
-        printf("File NOT found in directory\n");
+        printf("File not found\n");
     }
 
     return 0;
